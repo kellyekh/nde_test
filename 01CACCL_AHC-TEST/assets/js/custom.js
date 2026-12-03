@@ -1096,8 +1096,133 @@
     if (frame && frame.title !== LABEL) frame.title = LABEL;
   }
 
+  // Stop the timed "Need help? Chat with us now." pop-up (2026-12
+  // librarian usability test). It comes from the LibraryH3lp snippet
+  // (snippetId in config.json, data-lh3-proactive-timer), and
+  // LibraryH3lp skips it when this cookie is set. The cookie is only
+  // set on the Primo domain, so the college website is unaffected.
+  // The docked "Chat with a librarian" tab still works.
+  document.cookie = 'libraryh3lp-shhhh=true; path=/; samesite=lax; secure';
+
   labelChat();
   new MutationObserver(labelChat).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+
+
+/* ============================================================
+   Online Textbooks: search and Sort by tip above the search box, and
+   a clearer placeholder in the search box (2026-12
+   librarian usability test). Applies to the Online Textbooks
+   collection page and to every subject and course collection inside
+   it (their breadcrumbs link back to it). Styling is in custom.css
+   (.ahc-sort-tip).
+
+   The placeholder is set here rather than in Alma because the Alma
+   label (nui.colldiscovery.search, currently "-") is shared by every
+   collection page and by both the TEST and production views.
+   ============================================================ */
+
+(function () {
+  var TEXTBOOKS_ID = '81113511170005262';
+
+  // The main Online Textbooks page differs from the subject and course
+  // pages inside it. NDE's collection search sends at most 200
+  // collection IDs, and Online Textbooks has more than 200 subject and
+  // course collections, so a book search from the main page silently
+  // misses many books (e.g. Exploring Psychology in PSYC C1000; found
+  // 2026-12). Searching from a subject or course page works. So the
+  // main page tells students to open their subject first, and its
+  // search box offers subject search, which does work there.
+  var MAIN_PLACEHOLDER = 'Search subjects';
+  var PLACEHOLDER = 'Search textbooks';
+
+  var MAIN_HTML = '<strong>Tip:</strong> Open your subject (for example, ' +
+    'Psychology), then type a book title, author or course number in the ' +
+    '<strong>search box</strong> to find your textbook.';
+  var MAIN_SORT_HTML = ' To find your subject faster, use ' +
+    '<strong>Sort by</strong> (on the right) and choose <strong>Title</strong> ' +
+    'to list subjects A–Z.';
+
+  var SEARCH_HTML = '<strong>Tip:</strong> Type a book title, author or ' +
+    'course number (like ACCT 105) in the <strong>search box</strong>.';
+
+  // Wider screens show Sort by beside the search box. On phones NDE
+  // moves it into the Filters panel (course pages only), so the
+  // wording differs; custom.css shows one span or the other.
+  var SORT_HTML = ' Or ' +
+    '<span class="ahc-sort-tip-wide">use <strong>Sort by</strong> (on the right)</span>' +
+    '<span class="ahc-sort-tip-phone">tap <strong>Filters</strong>, then <strong>Sort by</strong>,</span>' +
+    ' and choose <strong>Title</strong> to list them A–Z.';
+
+  function isMainPage() {
+    return new URLSearchParams(location.search).get('collectionId') === TEXTBOOKS_ID;
+  }
+
+  function isTextbooksPage() {
+    if (location.pathname.indexOf('/collectionDiscovery') === -1) return false;
+    if (new URLSearchParams(location.search).get('collectionId') === TEXTBOOKS_ID) {
+      return true;
+    }
+    return !!document.querySelector(
+      'nde-collection-path-breadcrumbs a[href*="collectionId=' + TEXTBOOKS_ID + '"]');
+  }
+
+  // Set the placeholder on textbook pages; put NDE's back elsewhere in
+  // case the same search box is reused on another collection.
+  function updatePlaceholder(onTextbooks) {
+    var input = document.querySelector('nde-collection-discovery-search-bar input');
+    if (!input) return;
+    if (onTextbooks) {
+      var wanted = isMainPage() ? MAIN_PLACEHOLDER : PLACEHOLDER;
+      if (!input.hasAttribute('data-ahc-placeholder')) {
+        input.setAttribute('data-ahc-placeholder', input.getAttribute('placeholder') || '');
+      }
+      if (input.getAttribute('placeholder') !== wanted) {
+        input.setAttribute('placeholder', wanted);
+      }
+    } else if (input.hasAttribute('data-ahc-placeholder')) {
+      input.setAttribute('placeholder', input.getAttribute('data-ahc-placeholder'));
+      input.removeAttribute('data-ahc-placeholder');
+    }
+  }
+
+  function updateTip() {
+    var topBar = document.querySelector('nde-collection-discovery-top-bar');
+    var tip = document.querySelector('.ahc-sort-tip');
+    var onTextbooks = !!topBar && isTextbooksPage();
+
+    updatePlaceholder(onTextbooks);
+
+    if (!onTextbooks) {
+      if (tip) tip.remove();
+      return;
+    }
+
+    // The Sort by sentence only when this page has a Sort by control
+    // (phones have none on the main and subject pages).
+    var main = isMainPage();
+    var hasSort = !!document.querySelector('nde-sort-by');
+    var variant = (main ? 'main' : 'inner') + (hasSort ? '-sort' : '');
+    if (tip && tip.nextElementSibling === topBar &&
+        tip.getAttribute('data-variant') === variant) {
+      return;
+    }
+    if (tip) tip.remove();
+
+    tip = document.createElement('p');
+    tip.className = 'ahc-sort-tip';
+    tip.setAttribute('data-variant', variant);
+    tip.innerHTML = main ?
+      MAIN_HTML + (hasSort ? MAIN_SORT_HTML : '') :
+      SEARCH_HTML + (hasSort ? SORT_HTML : '');
+    topBar.parentNode.insertBefore(tip, topBar);
+  }
+
+  updateTip();
+  new MutationObserver(updateTip).observe(document.body, {
     childList: true,
     subtree: true
   });
