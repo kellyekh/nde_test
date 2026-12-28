@@ -132,7 +132,7 @@ Edit these in Alma under **Configuration → Discovery → Display Configuration
 
 ## Packaging and upload
 
-1. Ask Claude to zip the package, or run `/zip`. This builds `~/Desktop/01CACCL_AHC-TEST.zip` containing `01CACCL_AHC-TEST/assets/…` only.
+1. Ask Claude to zip the package, or run `/zip`. This builds `~/Desktop/Primo/01CACCL_AHC-TEST.zip` containing `01CACCL_AHC-TEST/assets/…` only.
 2. In Alma, go to **Configuration → Discovery → Display Configuration → Configure Views**.
 3. Edit **01CACCL_AHC:TEST**, open the **Manage Customization Package** tab, upload the zip and click **Save**.
 4. Hard-refresh a test record and check both signed-out and signed-in views.
